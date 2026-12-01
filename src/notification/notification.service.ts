@@ -193,35 +193,6 @@ export class NotificationService {
   ) {
     // return console.log(`sent ${target} - ${template_id} - ${values}`);
 
-    // BSNL only accepts requests from India; when SMS_RELAY_URL is set, forward
-    // through the India-hosted relay (supabase/functions/sms-relay) instead.
-    if (process.env.SMS_RELAY_URL) {
-      try {
-        const { data } = await axios.post(
-          process.env.SMS_RELAY_URL,
-          { target, template_id, values },
-          {
-            headers: {
-              "x-sms-relay-secret": process.env.SMS_RELAY_SECRET,
-              // Pin the Supabase Edge Function to Mumbai.
-              "x-region": "ap-south-1",
-            },
-            timeout: 15000,
-          }
-        );
-
-        return data?.data;
-      } catch (e) {
-        // Not the whole error: it carries the relay secret and SMS contents.
-        console.log(
-          "SMS relay failed:",
-          e?.response?.status,
-          e?.response?.data ?? e?.message
-        );
-        return;
-      }
-    }
-
     try {
       const { data } = await axios.post(
         `${this.BASE_URL}/Send_SMS`,
@@ -240,12 +211,18 @@ export class NotificationService {
           headers: {
             Authorization: `Bearer ${process.env.BRPS_ACCESS_TOKEN}`,
           },
+          timeout: 15000,
         }
       );
 
       return data;
     } catch (e) {
-      console.log(e);
+      // Not the whole error: it carries the bearer token and SMS contents (OTPs).
+      console.log(
+        "SMS send failed:",
+        e?.response?.status,
+        e?.response?.data ?? e?.message
+      );
     }
   }
 }
